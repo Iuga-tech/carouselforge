@@ -1,6 +1,6 @@
 # CarouselForge
 
-**Live demo:** https://iuga-tech.github.io/carouselforge/
+**Live demo:** https://iugagrm.github.io/carouselforge/
 
 Make editorial Instagram carousels (4:5, 1080×1350) in your browser.
 Free, open source, **100% local** — no account, no server, no uploads,
