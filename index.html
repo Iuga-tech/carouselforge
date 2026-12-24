@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CarouselForge — local carousel maker</title>
+<style>
+body{font-family:Arial,sans-serif;background:#181818;color:#eee;margin:0;padding:20px}
+.wrap{display:flex;gap:24px;flex-wrap:wrap;max-width:1200px;margin:auto}
+.panel{flex:1;min-width:320px}
+textarea{width:100%;height:300px;background:#222;color:#eee;border:1px solid #444;
+padding:12px;box-sizing:border-box;font-size:15px}
+input,select{background:#222;color:#eee;border:1px solid #444;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+button{background:#C9A227;color:#101216;border:0;padding:14px 22px;font-weight:700;cursor:pointer;margin-top:10px}
+canvas{width:360px;height:450px;border:1px solid #444}
+small{color:#999}
+</style></head><body><div class="wrap">
+<div class="panel">
+<h1>CarouselForge</h1>
+<small>100% local. No account. No uploads. Slides separated by ---</small>
+<label>Template</label>
+<select id="tpl">
+<option value="ledger">Ledger (cream/gold) — editorial</option>
+<option value="noir">Noir (black/white) — premium</option>
+<option value="paper">Paper (white/ink) — clean</option>
+<option value="tweet">Tweet card — screenshot style</option>
+<option value="bigtype">Big Type — huge headline</option>
+<option value="number">Big Number — stat hook</option>
+<option value="quote">Quote — centered serif</option>
+<option value="list">Listicle — numbered steps</option>
+<option value="contrast">Contrast — red/black alert</option>
+<option value="gradient">Gradient — purple/orange</option>
+</select>
+<label>Pillar label</label><input id="pillar" value="THE WILL">
+<label>Handle</label><input id="handle" value="@thewillledger">
+<label>Slides</label>
+<textarea id="src">He failed 5,126 times. Then it worked.
+James Dyson, five years in a coach house.
+---
+Why 5,126 failures?
+One variable at a time. Prototype after prototype.
+---
+The failures weren't the obstacle.
+They were the tuition.</textarea>
+<button id="exp">Export all PNGs</button>
+</div>
+<div class="panel"><canvas id="cv" width="1080" height="1350"></canvas>
+<div><button id="prev">← Prev</button> <span id="pos"></span> <button id="next">Next →</button></div>
+</div></div>
+<script>
+const T={ledger:{bg:'#F4EFE6',ink:'#101216',acc:'#C9A227'},
+noir:{bg:'#101216',ink:'#F4EFE6',acc:'#C9A227'},
+paper:{bg:'#FFFFFF',ink:'#101216',acc:'#101216'},
+tweet:{bg:'#FFFFFF',ink:'#0F1419',acc:'#1D9BF0',card:1},
+bigtype:{bg:'#101216',ink:'#FFFFFF',acc:'#C9A227',big:1},
+number:{bg:'#F4EFE6',ink:'#101216',acc:'#C0392B',num:1},
+quote:{bg:'#101216',ink:'#F4EFE6',acc:'#C9A227',center:1},
+list:{bg:'#FFFFFF',ink:'#101216',acc:'#1D9BF0',list:1},
+contrast:{bg:'#C0392B',ink:'#FFFFFF',acc:'#101216'},
+gradient:{bg:'#5B2EE5',ink:'#FFFFFF',acc:'#FF8A00',grad:1}};
+let idx=0;
+const slides=()=>document.getElementById('src').value.split(/\n---\n/)
+ .map(s=>s.trim()).filter(Boolean).map(s=>{const l=s.split('\n');
+ return{head:l[0],body:l.slice(1).join(' ')}});
+function wrap(ctx,text,x,y,maxW,lh){const w=text.split(' ');let line='';
+ for(const word of w){const t=line?line+' '+word:word;
+  if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;line=word}
+  else line=t} if(line)ctx.fillText(line,x,y); return y}
+function draw(cv,s,i,n){const t=T[document.getElementById('tpl').value];
+ const c=cv.getContext('2d');
+ if(t.grad){const g=c.createLinearGradient(0,0,1080,1350);
+ g.addColorStop(0,'#5B2EE5');g.addColorStop(1,'#FF8A00');
+ c.fillStyle=g}else c.fillStyle=t.bg;
+ c.fillRect(0,0,1080,1350);
+ if(t.card){c.fillStyle='#FFFFFF';c.strokeStyle='#CFD9DE';c.lineWidth=3;
+ c.beginPath();c.roundRect(50,180,980,900,36);c.fill();c.stroke()}
+ c.fillStyle=t.acc;c.fillRect(70,70,420,64);
+ c.fillStyle='#101216';c.font='700 34px Arial';
+ c.fillText(document.getElementById('pillar').value.toUpperCase(),90,114);
+ c.fillStyle=t.ink;
+ if(t.num){c.font='700 300px Arial';c.fillStyle=t.acc;
+  const m=s.head.match(/[\d.,]+%?/);c.fillText(m?m[0]:'!',70,520);
+  c.fillStyle=t.ink;c.font='700 64px Georgia';
+  let y=wrap(c,s.head,70,700,940,78);
+  c.font='40px Georgia';wrap(c,s.body,70,y+100,940,56)}
+ else if(t.center){c.textAlign='center';c.font='italic 700 76px Georgia';
+  let y=wrap(c,'“'+s.head+'”',540,560,880,96);
+  c.font='36px Arial';wrap(c,s.body,540,y+110,880,50);c.textAlign='left'}
+ else if(t.list){c.font='700 72px Georgia';
+  let y=wrap(c,s.head,70,320,940,88);
+  c.font='42px Arial';const items=s.body.split('. ').filter(Boolean);
+  items.forEach((it,i)=>{c.fillStyle=t.acc;
+   c.beginPath();c.arc(105,y+130+i*120,34,0,7);c.fill();
+   c.fillStyle='#fff';c.font='700 36px Arial';
+   c.fillText(String(i+1),93,y+143+i*120);
+   c.fillStyle=t.ink;c.font='42px Arial';
+   wrap(c,it,170,y+143+i*120,820,52)})}
+ else{c.font=t.big?'700 130px Arial':'700 84px Georgia';
+  let y=wrap(c,s.head,70,t.big?420:320,940,t.big?140:100);
+  c.font='40px Georgia';wrap(c,s.body,70,y+110,940,56)}
+ c.font='700 32px Arial';c.fillStyle=t.ink;
+ c.fillText(document.getElementById('handle').value,70,1270);
+ c.fillStyle=t.acc;c.fillText(i<n-1?'SWIPE →':(i+1)+'/'+n,880,1270)}
+function render(){const s=slides();idx=Math.max(0,Math.min(idx,s.length-1));
+ draw(document.getElementById('cv'),s[idx],idx,s.length);
+ document.getElementById('pos').textContent=(idx+1)+' / '+s.length}
+['src','tpl','pillar','handle'].forEach(id=>
+ document.getElementById(id).addEventListener('input',render));
+document.getElementById('prev').onclick=()=>{idx--;render()};
+document.getElementById('next').onclick=()=>{idx++;render()};
+document.getElementById('exp').onclick=()=>{const s=slides();
+ s.forEach((sl,i)=>{const cv=document.createElement('canvas');
+ cv.width=1080;cv.height=1350;draw(cv,sl,i,s.length);
+ const a=document.createElement('a');
+ a.download='carousel-'+String(i+1).padStart(2,'0')+'.png';
+ a.href=cv.toDataURL('image/png');a.click()})};
+render();
+</script></body></html>
